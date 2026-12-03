@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,9 +51,9 @@ import com.gios.brightlibrarylite.ui.theme.FastReadTheme
 import com.thelightphone.sdk.InitialScreen
 import com.thelightphone.sdk.LightScreen
 import com.thelightphone.sdk.SealedLightActivity
-import com.thelightphone.sdk.rememberKeyboardOptions
+import com.thelightphone.sdk.SimpleLightScreen
+import com.thelightphone.sdk.textentry.LightTextEditResult
 import com.thelightphone.sdk.ui.LightTextField
-import com.thelightphone.sdk.ui.LightTextInputEditor
 import kotlinx.coroutines.launch
 
 /**
@@ -262,7 +261,7 @@ class RenameScreen(
                     value = title,
                     placeholder = "Title",
                     onClick = {
-                        navigateTo({ TextEditorScreen(it, "Title", title) }) { typed ->
+                        enterText("Title", title) { typed ->
                             if (typed.isNotBlank()) title = typed.trim()
                         }
                     },
@@ -272,7 +271,7 @@ class RenameScreen(
                     value = author,
                     placeholder = "Author",
                     onClick = {
-                        navigateTo({ TextEditorScreen(it, "Author", author) }) { typed ->
+                        enterText("Author", author) { typed ->
                             author = typed.trim()
                         }
                     },
@@ -302,36 +301,23 @@ class RenameScreen(
     }
 }
 
-/** Full-screen text entry on the LP3 keyboard. Returns the text; backing out returns nothing. */
-class TextEditorScreen(
-    sealedActivity: SealedLightActivity,
-    private val title: String,
-    private val initial: String,
-) : BooksScreen<String>(sealedActivity) {
-
-    private var done = false
-
-    private fun finish(value: String?) {
-        if (done) return
-        done = true
-        goBack(value)
-    }
-
-    @Composable
-    override fun Screen() {
-        val keyboardOptions = rememberKeyboardOptions()
-        val state = rememberTextFieldState(initial)
-        LightTextInputEditor(
-            title = title,
-            state = state,
-            onSubmit = { finish(it.toString()) },
-            onBack = { finish(null) },
-            keyboardOptionsFlow = keyboardOptions,
-            submitLabel = "DONE",
-            singleLine = true,
-            initialCaps = true,
-        )
-    }
+/**
+ * Text entry on Light's keyboard: the system keyboard where LightOS has one, the SDK's
+ * built-in one otherwise. [onText] gets what was submitted; backing out calls nothing.
+ */
+fun SimpleLightScreen<*>.enterText(
+    title: String,
+    initial: String = "",
+    submitLabel: String = "DONE",
+    onText: (String) -> Unit,
+) = editText(
+    title = title,
+    text = initial,
+    singleLine = true,
+    autoCapitalize = true,
+    submitLabel = submitLabel,
+) { result ->
+    if (result is LightTextEditResult.Submitted) onText(result.text)
 }
 
 /** What ADD does in the Lite tool: explain the Tool Manager's Books folder, and check it now. */
